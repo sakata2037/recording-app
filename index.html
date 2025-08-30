@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>音声認識アプリ</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    #sentence { font-size: 24px; margin-bottom: 20px; }
+    #log { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div id="sentence"></div>
+  <div id="log"></div>
+
+  <script>
+    const sentences = ["図書館に行く", "パスタを食べる", "机を移動させる"];
+    let currentIndex = -1;
+    let recognition;
+    let startTime;
+
+    function showNextSentence() {
+      currentIndex++;
+      if (currentIndex >= sentences.length) {
+        document.getElementById("sentence").textContent = "終了しました";
+        return;
+      }
+
+      const sentence = sentences[currentIndex];
+      document.getElementById("sentence").textContent = sentence;
+
+      startRecognition();
+    }
+
+    function startRecognition() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("このブラウザは音声認識に対応していません。Chromeを使用してください。");
+        return;
+      }
+
+      recognition = new webkitSpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        startTime = new Date();
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const endTime = new Date();
+        const duration = ((endTime - startTime) / 1000).toFixed(2);
+
+        const log = document.getElementById("log");
+        const entry = document.createElement("div");
+        entry.innerHTML = `<strong>${sentences[currentIndex]}</strong><br>
+          認識結果: ${transcript}<br>
+          録音時間: ${duration}秒<br><hr>`;
+        log.appendChild(entry);
+      };
+
+      recognition.onend = () => {
+        showNextSentence();
+      };
+
+      recognition.onerror = (event) => {
+        alert("音声認識エラー: " + event.error);
+        showNextSentence();
+      };
+
+      recognition.start();
+    }
+
+    // 最初は空白 → 1秒後に開始
+    setTimeout(showNextSentence, 1000);
+  </script>
+</body>
+</html>
